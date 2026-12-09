@@ -379,6 +379,7 @@ def test_the_readme_names_the_015_lines():
     assert "python -m pytest" not in text
     reasons = (
         "gap: the claim is missing a recipient, session, message or deadline",
+        "gap: the claim is missing a message id",
         "gap: a wake id is not a whole number",
         "wake: message 10 has a recorded wake",
         "gap: no send receipt for this message",
@@ -907,6 +908,37 @@ def test_a_next_line_in_a_time_stays_on_one_reason_line(tmp_path, capsys):
 def test_a_zero_width_space_in_a_time_stays_on_one_reason_line(tmp_path, capsys):
     """U+200B in an accepted time is shown as text. The verdict stays."""
     _separator_close(tmp_path, capsys, "\u200b", "\\u200b", "zwsp.json")
+
+
+def test_a_missing_message_id_is_named_apart_from_a_missing_poll(tmp_path, capsys):
+    """No message id names that gap. No poll is a different line. A later gap keeps its own line."""
+    claim = {
+        "claim": {
+            "negative": "no wake",
+            "recipient": "room-a",
+            "session": "s1",
+            "deadline": "2026-11-07T12:00:00Z",
+        },
+        "records": [],
+    }
+    path = tmp_path / "no-message.json"
+    path.write_text(json.dumps(claim), encoding="utf-8")
+    code = silenceproof.main(["silenceproof", str(path)])
+    missing_id = capsys.readouterr().out
+    assert code == 0
+    assert missing_id == "NOT COVERED\ngap: the claim is missing a message id\n"
+    code = silenceproof.main(["silenceproof", str(FIXTURES / "unmatched-recipient.json")])
+    missing_poll = capsys.readouterr().out
+    assert code == 0
+    assert missing_poll == "NOT COVERED\ngap: no inbox check for this recipient and session\n"
+    assert "missing a message id" not in missing_poll
+    code = silenceproof.main(["silenceproof", str(FIXTURES / "backward-bound.json")])
+    later = capsys.readouterr().out
+    assert code == 0
+    assert later.startswith("NOT COVERED\n")
+    assert "missing a message id" not in later
+    assert "no inbox check" not in later
+    assert "gap:" in later
 
 
 def test_the_workflow_pins_proofscope_and_lists_every_test():
