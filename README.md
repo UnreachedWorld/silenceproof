@@ -34,6 +34,7 @@ A second line names the check that decided NOT COVERED or REJECTED. COVERED stay
 The second line is one of these. Where a line names a message, a page, or a time, those are filled in from the file:
 
 - gap: the claim is missing a recipient, session, message or deadline
+- gap: the claim is missing a message id
 - gap: a wake id is not a whole number
 
 - wake: message 10 has a recorded wake

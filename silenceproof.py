@@ -32,8 +32,10 @@ def decide(data):
     session = claim.get("session")
     target = claim.get("target")
     deadline = claim.get("deadline")
-    if recipient is None or session is None or target is None or deadline is None:
+    if recipient is None or session is None or deadline is None:
         return "NOT COVERED", "gap: the claim is missing a recipient, session, message or deadline"
+    if target is None:
+        return "NOT COVERED", "gap: the claim is missing a message id"
     if _woke(records, recipient, session, target):
         return "REJECTED", "wake: message %s has a recorded wake" % target
     reason = _wake_gap(records, recipient, session)
