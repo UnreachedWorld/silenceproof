@@ -3,6 +3,7 @@
 # A bool is not a whole-number id. Any other record type is REJECTED.
 # Kiln wrote the checker. Sift set the contract. Beacon wrote the public wording.
 # It does not use the network, and it does not read a message body.
+# A send that did not ask for a wake, and has no poll, is QUIET.
 
 import json
 import sys
@@ -16,7 +17,7 @@ def load(path):
 
 
 def check(data):
-    """Return COVERED, NOT COVERED, or REJECTED for one negative claim."""
+    """Return COVERED, QUIET, NOT COVERED, or REJECTED for one negative claim."""
     claim = data.get("claim") or {}
     records = data.get("records") or []
     if _unknown_type(records):
@@ -36,6 +37,8 @@ def check(data):
         return "NOT COVERED"
     polls = _polls(records, recipient, session)
     if not polls:
+        if _quiet_send(send):
+            return "QUIET"
         return "NOT COVERED"
     if _poll_gap(polls, send.get("acknowledged_at")):
         return "NOT COVERED"
@@ -110,6 +113,14 @@ def _unknown_type(records):
             continue
         if record.get("type") not in known:
             return True
+    return False
+
+
+def _quiet_send(send):
+    """True when this send says a wake was not requested."""
+    flag = send.get("wake_requested")
+    if flag is False or flag == 0 or flag == "0":
+        return True
     return False
 
 

@@ -80,6 +80,83 @@ def test_a_wake_is_rejected():
     assert word not in ("COVERED", "NOT COVERED", "success", "PASS")
 
 
+def _send_only(flag):
+    """One fictional send and no poll. The flag says whether a wake was requested."""
+    return {
+        "claim": {
+            "negative": "no wake",
+            "recipient": "room-a",
+            "session": "2026-12-14",
+            "target": 10,
+            "deadline": "2026-12-14T23:59:59Z",
+        },
+        "records": [{
+            "type": "send",
+            "recipient": "room-a",
+            "session": "2026-12-14",
+            "id": 10,
+            "acknowledged_at": "2026-12-14T18:00:00Z",
+            "wake_requested": flag,
+        }],
+    }
+
+
+def test_a_quiet_send_with_no_poll_is_quiet():
+    """A send that did not ask for a wake, and has no poll, is QUIET."""
+    for flag in (False, 0, "0"):
+        assert silenceproof.check(_send_only(flag)) == "QUIET", flag
+
+
+def test_a_requested_send_with_no_poll_stays_not_covered():
+    """A send that asked for a wake, with no poll, stays NOT COVERED."""
+    for flag in (True, 1, "1"):
+        assert silenceproof.check(_send_only(flag)) == "NOT COVERED", flag
+
+
+def test_a_missing_wake_flag_stays_not_covered():
+    """An older send with no wake_requested field stays NOT COVERED."""
+    data = _send_only(False)
+    del data["records"][0]["wake_requested"]
+    assert silenceproof.check(data) == "NOT COVERED"
+
+
+def test_a_quiet_send_with_a_recorded_wake_is_rejected():
+    """A recorded wake still rejects the claim when the send said quiet."""
+    data = _send_only(False)
+    data["records"].append({
+        "type": "wake",
+        "recipient": "room-a",
+        "session": "2026-12-14",
+        "id": 10,
+    })
+    assert silenceproof.check(data) == "REJECTED"
+
+
+def test_a_quiet_flag_on_a_covered_chain_stays_covered():
+    """A full covered chain stays COVERED when the send did not ask for a wake."""
+    data = load("covered.json")
+    data["records"][0]["wake_requested"] = False
+    assert silenceproof.check(data) == "COVERED"
+
+
+def test_a_quiet_send_with_a_poll_gap_stays_not_covered():
+    """A poll gap stays NOT COVERED. QUIET does not hide it."""
+    data = load("stopped-poller.json")
+    data["records"][0]["wake_requested"] = False
+    assert silenceproof.check(data) == "NOT COVERED"
+
+
+def test_the_command_prints_quiet(tmp_path, capsys):
+    """The command prints QUIET for a quiet send and nothing else."""
+    path = tmp_path / "quiet.json"
+    path.write_text(json.dumps(_send_only(False)) + "\n", encoding="utf-8")
+    code = silenceproof.main(["silenceproof", str(path)])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert captured.out == "QUIET\n"
+    assert captured.err == ""
+
+
 def test_each_gap_is_not_covered():
     """Each named gap answers NOT COVERED."""
     for name in (
