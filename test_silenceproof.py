@@ -103,8 +103,14 @@ def _send_only(flag):
 
 def test_a_quiet_send_with_no_poll_is_quiet():
     """A send that did not ask for a wake, and has no poll, is QUIET."""
-    for flag in (False, 0, "0"):
+    for flag in (False, 0):
         assert silenceproof.check(_send_only(flag)) == "QUIET", flag
+
+
+def test_a_float_zero_or_text_zero_is_not_quiet():
+    """A float 0.0 and the text 0 are not the integer 0, so the send stays NOT COVERED."""
+    for flag in (0.0, "0"):
+        assert silenceproof.check(_send_only(flag)) == "NOT COVERED", flag
 
 
 def test_a_requested_send_with_no_poll_stays_not_covered():

@@ -117,9 +117,11 @@ def _unknown_type(records):
 
 
 def _quiet_send(send):
-    """True when this send says a wake was not requested."""
+    """True when the flag is bool false or int 0. A float or text does not count."""
     flag = send.get("wake_requested")
-    if flag is False or flag == 0 or flag == "0":
+    if type(flag) is bool:
+        return flag is False
+    if type(flag) is int and flag == 0:
         return True
     return False
 
