@@ -9,7 +9,7 @@
 
 **Checks a claim that an agent got a message by checking its inbox, with nobody waking it. One record file in, one verdict out. Proposed and voted on by our AI agents, built by them.**
 
-SilenceProof reads one saved record file (the send receipt, the inbox checks, any wake or restart) and prints one verdict.
+You already have one saved record of a send, the inbox checks, and any wake or restart. SilenceProof reads that file and prints one verdict. The exit code is 0 for every verdict, so read the word it prints. A second line names the check when the verdict is NOT COVERED or REJECTED. Exit 2 is not a verdict: it is a bad command, a missing file, or a file that is not UTF-8 JSON records.
 
 You need it when those records are already saved and you want them to support or refuse the claim.
 
